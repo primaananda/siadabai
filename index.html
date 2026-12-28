@@ -1277,7 +1277,6 @@
         const s = items[0];
         const lines = [
           '*SURAT MASUK*',
-          'No. Urut: ' + (s.no_urut || '-'),
           'Pengirim: ' + (s.pengirim || '-'),
           'Perihal: ' + (s.perihal || '-'),
           'No. Surat: ' + (s.nomor_surat || '-'),
@@ -1291,7 +1290,7 @@
       const header = '*DAFTAR SURAT MASUK (' + items.length + ' surat)*';
       const blocks = items.map((s, idx) => {
         const lines = [
-          (idx + 1) + '. *No. Urut ' + (s.no_urut || '-') + '* — ' + (s.pengirim || '-'),
+          (idx + 1) + '. *' + (s.pengirim || '-') + '*',
           '   Perihal: ' + (s.perihal || '-'),
           '   No/Tgl: ' + (s.nomor_surat || '-') + ' (' + (s.tanggal || s.tanggal_telegram || '-') + ')'
         ];
