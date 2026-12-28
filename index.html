@@ -1276,29 +1276,22 @@
       if (items.length === 1) {
         const s = items[0];
         const lines = [
-          '*SURAT MASUK*',
-          'Pengirim: ' + (s.pengirim || '-'),
-          'Perihal: ' + (s.perihal || '-'),
-          'No. Surat: ' + (s.nomor_surat || '-'),
-          'Tanggal: ' + (s.tanggal || s.tanggal_telegram || '-')
+          (s.pengirim || '-') + ' - Perihal: ' + (s.perihal || '-'),
+          'No/Tgl: ' + (s.nomor_surat || '-') + ' (' + (s.tanggal || s.tanggal_telegram || '-') + ')'
         ];
-        if (s.disposisi) lines.push('Disposisi: ' + s.disposisi);
         if (s.pdf_url) lines.push('PDF: ' + s.pdf_url);
         return lines.join('\n');
       }
 
-      const header = '*DAFTAR SURAT MASUK (' + items.length + ' surat)*';
       const blocks = items.map((s, idx) => {
         const lines = [
-          (idx + 1) + '. *' + (s.pengirim || '-') + '*',
-          '   Perihal: ' + (s.perihal || '-'),
-          '   No/Tgl: ' + (s.nomor_surat || '-') + ' (' + (s.tanggal || s.tanggal_telegram || '-') + ')'
+          (idx + 1) + '. ' + (s.pengirim || '-') + ' - Perihal: ' + (s.perihal || '-'),
+          'No/Tgl: ' + (s.nomor_surat || '-') + ' (' + (s.tanggal || s.tanggal_telegram || '-') + ')'
         ];
-        if (s.disposisi) lines.push('   Disposisi: ' + s.disposisi);
-        if (s.pdf_url) lines.push('   PDF: ' + s.pdf_url);
+        if (s.pdf_url) lines.push('PDF: ' + s.pdf_url);
         return lines.join('\n');
       });
-      return header + '\n\n' + blocks.join('\n\n');
+      return blocks.join('\n\n');
     }
 
     function normalizeWaPhone(raw) {
