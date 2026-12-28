@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIADA — Monitoring Surat Masuk</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 2px 0 0; font-size: 13px; opacity: 0.9; }
+    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-card .label { font-size: 12px; color: var(--muted); }
+    .stat-card .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .stat-card.warn .value { color: var(--warn); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    button.active, button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    input[type="search"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.ok { background: var(--primary-light); color: var(--primary); }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; text-decoration: none; }
+    .empty { padding: 32px; text-align: center; color: var(--muted); }
+
+    /* Modal Kartu Surat Masuk (Sheet3) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 720px;
+      border-radius: 10px;
+      padding: 24px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .kartu {
+      border: 1.5px solid #000;
+      padding: 16px;
+      color: #000;
+      font-family: "Times New Roman", serif;
+    }
+    .kartu .kop {
+      text-align: center;
+      border-bottom: 2px solid #000;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      line-height: 1.3;
+      font-size: 13px;
+    }
+    .kartu table { font-family: inherit; font-size: 13px; }
+    .kartu td { border: none; padding: 4px 6px; }
+    .kartu .ttd { margin-top: 28px; text-align: right; font-size: 13px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: fixed; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SIADA — Surat Masuk</h1>
+      <p>UPTD Puskesmas Banjarangkan I</p>
+    </div>
+    <button onclick="loadData()">Muat Ulang Data</button>
+  </header>
+
+  <main class="container">
+    <section class="stats">
+      <div class="stat-card">
+        <div class="label">Total Surat Masuk</div>
+        <div class="value" id="statTotal">-</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="label">Belum di Print</div>
+        <div class="value" id="statUnprinted">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Sudah Ada Disposisi</div>
+        <div class="value" id="statDisposisi">-</div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="tabs">
+        <button class="active" data-filter="all">Semua</button>
+        <button data-filter="unprinted">Belum di Print</button>
+        <button data-filter="disposisi">Sudah Disposisi</button>
+      </div>
+      <input type="search" id="searchInput" placeholder="Cari nomor surat, pengirim, perihal, disposisi..." />
+    </section>
+
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No. Urut</th>
+            <th>Tanggal</th>
+            <th>Pengirim</th>
+            <th>Nomor Surat</th>
+            <th>Perihal</th>
+            <th>Disposisi</th>
+            <th>Status Print</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="8" class="empty">Memuat data...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div id="printArea" class="kartu">
+        <div class="kop">
+          <strong>PEMERINTAH KABUPATEN KLUNGKUNG</strong><br />
+          DINAS KESEHATAN<br />
+          <strong>UPTD PUSKESMAS BANJARANGKAN I</strong><br />
+          Desa Tusan, Kec. Banjarangkan, Klungkung, Bali 80752<br />
+          Tlp.(0366)23856, Email : pusk_banjarangkan1@yahoo.co.id<br />
+          <strong>KARTU SURAT MASUK</strong>
+        </div>
+        <table>
+          <tr><td style="width:130px;"><strong>No. Urut</strong></td><td>: <span id="kNoUrut"></span></td></tr>
+          <tr><td><strong>Dari</strong></td><td>: <span id="kPengirim"></span></td></tr>
+          <tr><td><strong>Tanggal Surat</strong></td><td>: <span id="kTanggal"></span></td></tr>
+          <tr><td><strong>Nomor Surat</strong></td><td>: <span id="kNomor"></span></td></tr>
+          <tr><td><strong>Isi Ringkas</strong></td><td>: <span id="kPerihal"></span></td></tr>
+          <tr><td><strong>Disposisi</strong></td><td>: <span id="kDisposisi"></span></td></tr>
+        </table>
+        <div class="ttd">
+          Mengetahui,<br />
+          Kepala Puskesmas Banjarangkan 1<br /><br /><br /><br />
+          <strong>dr. I Wayan Agus Arisnawan, SpKKLP</strong>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button onclick="closeModal()">Tutup</button>
+        <button class="primary" onclick="window.print()">Print Kartu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // GANTI dengan Web App URL dari Google Apps Script Anda
+    const API_URL = 'PASTE_WEB_APP_URL_APPS_SCRIPT_DI_SINI';
+
+    let allItems = [];
+    let currentFilter = 'all';
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function loadData() {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">Memuat data dari Google Sheets...</td></tr>';
+      try {
+        const res = await fetch(API_URL);
+        const json = await res.json();
+        allItems = Array.isArray(json.items) ? json.items : [];
+        updateStats();
+        renderTable();
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">Gagal memuat data. Pastikan API_URL sudah benar dan Web App di-deploy dengan akses Anyone.</td></tr>';
+      }
+    }
+
+    function isUnprinted(item) {
+      return (item.status_print || '').toLowerCase().includes('belum');
+    }
+
+    function updateStats() {
+      document.getElementById('statTotal').textContent = allItems.length;
+      document.getElementById('statUnprinted').textContent = allItems.filter(isUnprinted).length;
+      document.getElementById('statDisposisi').textContent = allItems.filter(i => i.disposisi).length;
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = allItems.filter(item => {
+        if (currentFilter === 'unprinted' && !isUnprinted(item)) return false;
+        if (currentFilter === 'disposisi' && !item.disposisi) return false;
+        if (!q) return true;
+        const text = [item.no_urut, item.pengirim, item.nomor_surat, item.perihal, item.disposisi].join(' ').toLowerCase();
+        return text.includes(q);
+      });
+
+      const tbody = document.getElementById('tableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">Tidak ada surat yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item, idx) => {
+        const originalIdx = allItems.indexOf(item);
+        const safePdf = item.pdf_url ? encodeURI(item.pdf_url) : '';
+        return `
+          <tr>
+            <td>${escapeHtml(item.no_urut || '-')}</td>
+            <td>${escapeHtml(item.tanggal_telegram || item.tanggal || '-')}</td>
+            <td>${escapeHtml(item.pengirim || '-')}</td>
+            <td>${escapeHtml(item.nomor_surat || '-')}</td>
+            <td>${escapeHtml(item.perihal || '-')}</td>
+            <td>${escapeHtml(item.disposisi || '-')}</td>
+            <td>
+              ${isUnprinted(item)
+                ? '<span class="badge warn">Belum di Print</span>'
+                : (item.status_print ? `<span class="badge ok">${escapeHtml(item.status_print)}</span>` : '-')}
+            </td>
+            <td>
+              <div class="actions">
+                <button class="btn-sm primary" onclick="openKartuByIndex(${originalIdx})">Kartu</button>
+                ${safePdf ? `<a class="btn-sm" style="border:1px solid #e2e8f0;color:#0f766e;" href="${safePdf}" target="_blank" rel="noopener">PDF</a>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openKartuByIndex(idx) {
+      const item = allItems[idx];
+      if (!item) return;
+      document.getElementById('kNoUrut').textContent = item.no_urut || '-';
+      document.getElementById('kPengirim').textContent = item.pengirim || '-';
+      document.getElementById('kTanggal').textContent = item.tanggal_telegram || item.tanggal || '-';
+      document.getElementById('kNomor').textContent = item.nomor_surat || '-';
+      document.getElementById('kPerihal').textContent = item.perihal || '-';
+      document.getElementById('kDisposisi').textContent = item.disposisi || '-';
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    document.querySelectorAll('.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderTable();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.getElementById('modalBackdrop').addEventListener('click', e => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
