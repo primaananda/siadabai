@@ -160,6 +160,109 @@
     }
     .pagination-info strong { color: var(--text); }
 
+    select.filter-select {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .wa-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+    .wa-bar-left, .wa-bar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .wa-range-input {
+      width: 170px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    button.wa-btn {
+      background: #16a34a;
+      color: #fff;
+      border-color: #16a34a;
+    }
+    button.wa-btn:hover:not(:disabled) {
+      background: #15803d;
+    }
+    th.col-check, td.col-check {
+      width: 36px;
+      text-align: center;
+      padding-left: 10px;
+      padding-right: 6px;
+    }
+    input[type="checkbox"].row-check, input[type="checkbox"]#checkAllPage {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: var(--primary);
+    }
+    tr.selected-row {
+      background: #f0fdfa;
+    }
+    .wa-modal {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+    .wa-modal h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      color: var(--text);
+    }
+    .wa-field {
+      margin-bottom: 12px;
+    }
+    .wa-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .wa-field input[type="text"],
+    .wa-field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .wa-field textarea {
+      min-height: 220px;
+      resize: vertical;
+      line-height: 1.45;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    .wa-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
     /* Toast notifikasi */
     .toast {
       position: fixed;
@@ -373,7 +476,8 @@
       .toast {
         display: none !important;
       }
-      .modal-backdrop {
+      .modal-backdrop,
+      .wa-bar {
         display: none !important;
       }
       .modal-backdrop.open {
@@ -451,6 +555,24 @@
         <button data-filter="printed">Sudah di Print</button>
         <button data-filter="disposisi">Sudah Disposisi</button>
       </div>
+      <select class="filter-select" id="yearFilter" title="Filter Tahun">
+        <option value="">Semua Tahun</option>
+      </select>
+      <select class="filter-select" id="monthFilter" title="Filter Bulan">
+        <option value="">Semua Bulan</option>
+        <option value="1">Januari</option>
+        <option value="2">Februari</option>
+        <option value="3">Maret</option>
+        <option value="4">April</option>
+        <option value="5">Mei</option>
+        <option value="6">Juni</option>
+        <option value="7">Juli</option>
+        <option value="8">Agustus</option>
+        <option value="9">September</option>
+        <option value="10">Oktober</option>
+        <option value="11">November</option>
+        <option value="12">Desember</option>
+      </select>
       <input type="search" id="searchInput" placeholder="Cari nomor surat, pengirim, perihal, disposisi..." />
       <label class="page-size-wrap" for="pageSizeSelect">
         Tampilkan
@@ -463,10 +585,24 @@
       </label>
     </section>
 
+    <section class="wa-bar">
+      <div class="wa-bar-left">
+        <span style="font-size:13px; font-weight:600; color:var(--text);">Pilih No. Urut:</span>
+        <input type="text" class="wa-range-input" id="waRangeInput" placeholder="Contoh: 844-846 atau 841,844" />
+        <button class="btn-sm outline-primary" id="btnSelectRange">Pilih</button>
+        <button class="btn-sm" id="btnClearSelection" style="display:none;">Batal Pilih</button>
+      </div>
+      <div class="wa-bar-right">
+        <span id="selectedCountText" style="font-size:12.5px; color:var(--muted);">0 surat dipilih</span>
+        <button class="btn-sm wa-btn" id="btnOpenWaModal" disabled>Kirim WA Web (0)</button>
+      </div>
+    </section>
+
     <section class="table-wrap">
       <table class="data-table">
         <thead>
           <tr>
+            <th class="col-check"><input type="checkbox" id="checkAllPage" title="Pilih semua di halaman ini" /></th>
             <th>No. Urut</th>
             <th>Tanggal</th>
             <th>Pengirim</th>
@@ -478,7 +614,7 @@
           </tr>
         </thead>
         <tbody id="tableBody">
-          <tr><td colspan="8" class="empty">Memuat data...</td></tr>
+          <tr><td colspan="9" class="empty">Memuat data...</td></tr>
         </tbody>
       </table>
       <div class="pagination-bar" id="paginationBar" style="display:none;">
@@ -682,6 +818,29 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="waModalBackdrop">
+    <div class="wa-modal">
+      <h2>Kirim / Forward Surat ke WhatsApp Web</h2>
+      <div class="wa-field">
+        <label for="waPhoneInput">Nomor WhatsApp Tujuan (otomatis tersimpan di browser)</label>
+        <input type="text" id="waPhoneInput" placeholder="Contoh: 081234567890 atau 6281234567890 (kosongkan jika pilih kontak di WA)" />
+        <div class="wa-hint">Format 08... otomatis diubah ke 628... saat membuka WA Web.</div>
+      </div>
+      <div class="wa-field">
+        <label for="waMessageText">Format Pesan (bisa diedit sebelum dikirim atau di-copy paste)</label>
+        <textarea id="waMessageText"></textarea>
+      </div>
+      <div class="modal-actions" style="margin-top:8px;">
+        <button class="btn-sm" onclick="resetWaMessage()">Reset Format</button>
+        <div class="modal-actions-right">
+          <button onclick="closeWaModal()">Tutup</button>
+          <button class="outline-primary" onclick="copyWaMessage()">Copy Teks</button>
+          <button class="wa-btn" onclick="openWaWeb()">Buka WA Web</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -692,7 +851,11 @@
     let currentFilter = 'all';
     let pageSize = 10;
     let currentPage = 1;
+    let currentYear = '';
+    let currentMonth = '';
+    const selectedRows = new Set();
     let currentModalItem = null;
+    const WA_PHONE_STORAGE_KEY = 'siada_wa_target_phone';
     let printTriggered = false;
 
     function escapeHtml(str) {
@@ -712,6 +875,54 @@
       showToast._t = setTimeout(() => { el.className = 'toast'; }, 4000);
     }
 
+    function parseLetterDateParts(str) {
+      const s = String(str || '').trim();
+      if (!s) return null;
+      // dd - mm - yyyy atau dd/mm/yyyy atau dd-mm-yyyy
+      let m = s.match(/(\d{1,2})\s*[-\/]\s*(\d{1,2})\s*[-\/]\s*(\d{4})/);
+      if (m) return { day: Number(m[1]), month: Number(m[2]), year: Number(m[3]) };
+      // yyyy-mm-dd
+      m = s.match(/(\d{4})\s*[-\/]\s*(\d{1,2})\s*[-\/]\s*(\d{1,2})/);
+      if (m) return { day: Number(m[3]), month: Number(m[2]), year: Number(m[1]) };
+      // d NamaBulan yyyy
+      m = s.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+      if (m) {
+        const months = {
+          januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+          juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+          jan: 1, feb: 2, mar: 3, apr: 4, jun: 6, jul: 7, agt: 8,
+          sep: 9, okt: 10, nov: 11, des: 12
+        };
+        const mon = months[m[2].toLowerCase()];
+        if (mon) return { day: Number(m[1]), month: mon, year: Number(m[3]) };
+      }
+      return null;
+    }
+
+    function getItemDateParts(item) {
+      return parseLetterDateParts(item.tanggal) || parseLetterDateParts(item.tanggal_telegram);
+    }
+
+    function populateYearFilter() {
+      const sel = document.getElementById('yearFilter');
+      const prev = sel.value || currentYear;
+      const years = new Set();
+      allItems.forEach(item => {
+        const p = getItemDateParts(item);
+        if (p && p.year) years.add(p.year);
+      });
+      const sorted = Array.from(years).sort((a, b) => b - a);
+      sel.innerHTML = '<option value="">Semua Tahun</option>' +
+        sorted.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (prev && sorted.includes(Number(prev))) {
+        sel.value = prev;
+        currentYear = prev;
+      } else {
+        sel.value = '';
+        currentYear = '';
+      }
+    }
+
     function isPrinted(item) {
       const v = String(item.status_print || '').trim().toLowerCase();
       return v === 's' || v.includes('sudah');
@@ -724,17 +935,19 @@
 
     async function loadData() {
       const tbody = document.getElementById('tableBody');
-      tbody.innerHTML = '<tr><td colspan="8" class="empty">Memuat data dari Google Sheets...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="empty">Memuat data dari Google Sheets...</td></tr>';
       try {
         const res = await fetch(API_URL + '?_t=' + Date.now());
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         allItems = Array.isArray(json.items) ? json.items : [];
+        populateYearFilter();
         updateStats();
         renderTable();
+        updateSelectionUI();
       } catch (err) {
         console.error(err);
-        tbody.innerHTML = '<tr><td colspan="8" class="empty">Gagal memuat data: ' + escapeHtml(err.message || 'Pastikan API_URL benar dan akses Anyone.') + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="empty">Gagal memuat data: ' + escapeHtml(err.message || 'Pastikan API_URL benar dan akses Anyone.') + '</td></tr>';
       }
     }
 
@@ -764,6 +977,12 @@
         if (currentFilter === 'unprinted' && !isUnprinted(item)) return false;
         if (currentFilter === 'printed' && !isPrinted(item)) return false;
         if (currentFilter === 'disposisi' && !item.disposisi) return false;
+        if (currentYear || currentMonth) {
+          const dp = getItemDateParts(item);
+          if (!dp) return false;
+          if (currentYear && dp.year !== Number(currentYear)) return false;
+          if (currentMonth && dp.month !== Number(currentMonth)) return false;
+        }
         if (!q) return true;
         const text = [item.no_urut, item.pengirim, item.nomor_surat, item.perihal, item.disposisi].join(' ').toLowerCase();
         return text.includes(q);
@@ -772,7 +991,7 @@
       const tbody = document.getElementById('tableBody');
       const paginationBar = document.getElementById('paginationBar');
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty">Tidak ada surat yang cocok.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="empty">Tidak ada surat yang cocok.</td></tr>';
         paginationBar.style.display = 'none';
         return;
       }
@@ -791,11 +1010,19 @@
       document.getElementById('btnPrevPage').disabled = currentPage <= 1;
       document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
 
+      const allPageChecked = pageItems.length > 0 && pageItems.every(i => selectedRows.has(Number(i.row)));
+      const checkAllEl = document.getElementById('checkAllPage');
+      if (checkAllEl) checkAllEl.checked = allPageChecked;
+
       tbody.innerHTML = pageItems.map(item => {
         const originalIdx = allItems.indexOf(item);
         const safePdf = item.pdf_url ? encodeURI(item.pdf_url) : '';
+        const checked = selectedRows.has(Number(item.row));
         return `
-          <tr>
+          <tr class="${checked ? 'selected-row' : ''}">
+            <td class="col-check">
+              <input type="checkbox" class="row-check" data-row="${item.row}" ${checked ? 'checked' : ''} onchange="toggleRowSelection(${item.row}, this.checked)" />
+            </td>
             <td>${escapeHtml(item.no_urut || '-')}</td>
             <td>${escapeHtml(item.tanggal || item.tanggal_telegram || '-')}</td>
             <td>${escapeHtml(item.pengirim || '-')}</td>
@@ -978,6 +1205,197 @@
     });
     document.getElementById('modalBackdrop').addEventListener('click', e => {
       if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    function toggleRowSelection(row, isChecked) {
+      const r = Number(row);
+      if (isChecked) selectedRows.add(r);
+      else selectedRows.delete(r);
+      updateSelectionUI();
+      renderTable();
+    }
+
+    function updateSelectionUI() {
+      const count = selectedRows.size;
+      document.getElementById('selectedCountText').textContent = count + ' surat dipilih';
+      const btnWa = document.getElementById('btnOpenWaModal');
+      btnWa.textContent = 'Kirim WA Web (' + count + ')';
+      btnWa.disabled = count === 0;
+      document.getElementById('btnClearSelection').style.display = count > 0 ? 'inline-block' : 'none';
+    }
+
+    function selectByNoUrutRange() {
+      const raw = document.getElementById('waRangeInput').value.trim();
+      if (!raw) {
+        showToast('Masukkan nomor urut atau rentang, contoh: 844-846', 'err');
+        return;
+      }
+      const targetNums = new Set();
+      raw.split(/[,;\s]+/).forEach(part => {
+        if (!part) return;
+        const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+        if (m) {
+          let a = Number(m[1]), b = Number(m[2]);
+          if (a > b) { const tmp = a; a = b; b = tmp; }
+          for (let n = a; n <= b; n++) targetNums.add(n);
+        } else if (/^\d+$/.test(part)) {
+          targetNums.add(Number(part));
+        }
+      });
+
+      if (!targetNums.size) {
+        showToast('Format rentang tidak valid. Contoh: 844-846 atau 841, 844', 'err');
+        return;
+      }
+
+      let matched = 0;
+      allItems.forEach(item => {
+        const n = Number(String(item.no_urut || '').trim());
+        if (targetNums.has(n)) {
+          selectedRows.add(Number(item.row));
+          matched++;
+        }
+      });
+      updateSelectionUI();
+      renderTable();
+      if (matched > 0) {
+        showToast(matched + ' surat berhasil dipilih.', 'ok');
+      } else {
+        showToast('Tidak ada surat dengan No. Urut tersebut.', 'err');
+      }
+    }
+
+    function getSelectedItemsSorted() {
+      return allItems
+        .filter(item => selectedRows.has(Number(item.row)))
+        .sort((a, b) => Number(a.no_urut || 0) - Number(b.no_urut || 0));
+    }
+
+    function buildWaMessage(items) {
+      if (!items.length) return '';
+      if (items.length === 1) {
+        const s = items[0];
+        const lines = [
+          '*SURAT MASUK*',
+          'No. Urut: ' + (s.no_urut || '-'),
+          'Pengirim: ' + (s.pengirim || '-'),
+          'Perihal: ' + (s.perihal || '-'),
+          'No. Surat: ' + (s.nomor_surat || '-'),
+          'Tanggal: ' + (s.tanggal || s.tanggal_telegram || '-')
+        ];
+        if (s.disposisi) lines.push('Disposisi: ' + s.disposisi);
+        if (s.pdf_url) lines.push('PDF: ' + s.pdf_url);
+        return lines.join('\n');
+      }
+
+      const header = '*DAFTAR SURAT MASUK (' + items.length + ' surat)*';
+      const blocks = items.map((s, idx) => {
+        const lines = [
+          (idx + 1) + '. *No. Urut ' + (s.no_urut || '-') + '* — ' + (s.pengirim || '-'),
+          '   Perihal: ' + (s.perihal || '-'),
+          '   No/Tgl: ' + (s.nomor_surat || '-') + ' (' + (s.tanggal || s.tanggal_telegram || '-') + ')'
+        ];
+        if (s.disposisi) lines.push('   Disposisi: ' + s.disposisi);
+        if (s.pdf_url) lines.push('   PDF: ' + s.pdf_url);
+        return lines.join('\n');
+      });
+      return header + '\n\n' + blocks.join('\n\n');
+    }
+
+    function normalizeWaPhone(raw) {
+      let digits = String(raw || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      return digits;
+    }
+
+    function openWaModal() {
+      const items = getSelectedItemsSorted();
+      if (!items.length) {
+        showToast('Pilih minimal 1 surat terlebih dahulu.', 'err');
+        return;
+      }
+      const savedPhone = localStorage.getItem(WA_PHONE_STORAGE_KEY) || '';
+      document.getElementById('waPhoneInput').value = savedPhone;
+      document.getElementById('waMessageText').value = buildWaMessage(items);
+      document.getElementById('waModalBackdrop').classList.add('open');
+    }
+
+    function resetWaMessage() {
+      const items = getSelectedItemsSorted();
+      document.getElementById('waMessageText').value = buildWaMessage(items);
+    }
+
+    function closeWaModal() {
+      document.getElementById('waModalBackdrop').classList.remove('open');
+    }
+
+    async function copyWaMessage() {
+      const text = document.getElementById('waMessageText').value;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Format pesan berhasil disalin ke clipboard.', 'ok');
+      } catch (_) {
+        const ta = document.getElementById('waMessageText');
+        ta.select();
+        document.execCommand('copy');
+        showToast('Format pesan berhasil disalin.', 'ok');
+      }
+    }
+
+    function openWaWeb() {
+      const rawPhone = document.getElementById('waPhoneInput').value.trim();
+      localStorage.setItem(WA_PHONE_STORAGE_KEY, rawPhone);
+      const phone = normalizeWaPhone(rawPhone);
+      const text = document.getElementById('waMessageText').value;
+      if (!text) {
+        showToast('Isi pesan masih kosong.', 'err');
+        return;
+      }
+      const base = 'https://web.whatsapp.com/send';
+      const params = new URLSearchParams();
+      if (phone) params.set('phone', phone);
+      params.set('text', text);
+      window.open(base + '?' + params.toString(), '_blank', 'noopener');
+    }
+
+    document.getElementById('yearFilter').addEventListener('change', e => {
+      currentYear = e.target.value;
+      currentPage = 1;
+      renderTable();
+    });
+    document.getElementById('monthFilter').addEventListener('change', e => {
+      currentMonth = e.target.value;
+      currentPage = 1;
+      renderTable();
+    });
+    document.getElementById('btnSelectRange').addEventListener('click', selectByNoUrutRange);
+    document.getElementById('waRangeInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        selectByNoUrutRange();
+      }
+    });
+    document.getElementById('btnClearSelection').addEventListener('click', () => {
+      selectedRows.clear();
+      document.getElementById('waRangeInput').value = '';
+      updateSelectionUI();
+      renderTable();
+    });
+    document.getElementById('btnOpenWaModal').addEventListener('click', openWaModal);
+    document.getElementById('checkAllPage').addEventListener('change', e => {
+      const checks = document.querySelectorAll('#tableBody input.row-check');
+      checks.forEach(cb => {
+        const r = Number(cb.dataset.row);
+        if (e.target.checked) selectedRows.add(r);
+        else selectedRows.delete(r);
+      });
+      updateSelectionUI();
+      renderTable();
+    });
+    document.getElementById('waModalBackdrop').addEventListener('click', e => {
+      if (e.target.id === 'waModalBackdrop') closeWaModal();
     });
 
     loadData();
