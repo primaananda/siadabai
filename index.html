@@ -263,6 +263,34 @@
       margin-top: 4px;
     }
 
+    .disp-meta {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .disp-meta div { margin-bottom: 2px; }
+    .disp-meta strong { color: var(--muted); font-weight: 600; }
+    .disp-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text);
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .disp-checkbox input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
     /* Toast notifikasi */
     .toast {
       position: fixed;
@@ -811,6 +839,7 @@
         <div id="modalStatusBadge"></div>
         <div class="modal-actions-right">
           <button onclick="closeModal()">Tutup</button>
+          <button class="outline-primary" onclick="openDisposisiFromCard()">Edit Disposisi</button>
           <button class="success" id="btnModalMarkPrinted" onclick="markPrintedFromModal()">Tandai Sudah di Print</button>
           <button class="primary" onclick="printSingleCard()">Print Kartu</button>
         </div>
@@ -841,6 +870,29 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="disposisiModalBackdrop">
+    <div class="wa-modal" style="max-width:540px;">
+      <h2>Tulis / Tambah Disposisi</h2>
+      <div class="disp-meta" id="dispMetaInfo"></div>
+      <div class="wa-field">
+        <label for="dispTextarea">Isi Disposisi (disimpan ke Kolom I Google Sheets)</label>
+        <textarea id="dispTextarea" style="min-height:110px; font-family:inherit; font-size:13.5px;" placeholder="Contoh: dayu laksemi, atau tambah keterangan lain..."></textarea>
+        <div class="wa-hint">Kamu bisa menulis baru, mengedit, atau menambahkan teks di bawah disposisi yang sudah ada.</div>
+        <label class="disp-checkbox">
+          <input type="checkbox" id="dispMarkUnprinted" checked />
+          Otomatis set status "Belum di Print" jika status print masih kosong
+        </label>
+      </div>
+      <div class="modal-actions" style="margin-top:8px;">
+        <span style="font-size:12px; color:var(--muted);" id="dispRowInfo"></span>
+        <div class="modal-actions-right">
+          <button onclick="closeDisposisiModal()">Tutup</button>
+          <button class="primary" id="btnSaveDisposisi" onclick="saveDisposisi()">Simpan Disposisi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -855,6 +907,7 @@
     let currentMonth = '';
     const selectedRows = new Set();
     let currentModalItem = null;
+    let currentDisposisiItem = null;
     const WA_PHONE_STORAGE_KEY = 'siada_wa_target_phone';
     let printTriggered = false;
 
@@ -1033,6 +1086,7 @@
             <td>
               <div class="actions">
                 <button class="btn-sm primary" onclick="openKartuByIndex(${originalIdx})">Kartu</button>
+                <button class="btn-sm" style="border:1px solid #cbd5e1;color:#334155;" onclick="openDisposisiByIndex(${originalIdx})">Disposisi</button>
                 ${!isPrinted(item)
                   ? `<button class="btn-sm outline-primary" onclick="markPrinted(${item.row}, this)">Tandai Print</button>`
                   : ''}
@@ -1388,6 +1442,107 @@
     });
     document.getElementById('waModalBackdrop').addEventListener('click', e => {
       if (e.target.id === 'waModalBackdrop') closeWaModal();
+    });
+
+    function openDisposisiByIndex(idx) {
+      const item = allItems[idx];
+      if (!item) return;
+      currentDisposisiItem = item;
+      document.getElementById('dispMetaInfo').innerHTML =
+        '<div><strong>No. Urut:</strong> ' + escapeHtml(item.no_urut || '-') + '</div>' +
+        '<div><strong>Pengirim:</strong> ' + escapeHtml(item.pengirim || '-') + '</div>' +
+        '<div><strong>Perihal:</strong> ' + escapeHtml(item.perihal || '-') + '</div>' +
+        '<div><strong>No. Surat:</strong> ' + escapeHtml(item.nomor_surat || '-') + '</div>';
+      document.getElementById('dispTextarea').value = item.disposisi || '';
+      document.getElementById('dispMarkUnprinted').checked = !isPrinted(item) && !isUnprinted(item);
+      document.getElementById('dispRowInfo').textContent = 'Baris Sheet: ' + item.row;
+      document.getElementById('btnSaveDisposisi').disabled = false;
+      document.getElementById('btnSaveDisposisi').textContent = 'Simpan Disposisi';
+      document.getElementById('disposisiModalBackdrop').classList.add('open');
+      setTimeout(() => document.getElementById('dispTextarea').focus(), 50);
+    }
+
+    function openDisposisiFromCard() {
+      if (!currentModalItem) return;
+      const idx = allItems.indexOf(currentModalItem);
+      if (idx !== -1) openDisposisiByIndex(idx);
+    }
+
+    function closeDisposisiModal() {
+      document.getElementById('disposisiModalBackdrop').classList.remove('open');
+      currentDisposisiItem = null;
+    }
+
+    async function sendUpdateDisposisiRequest(row, disposisi, markUnprinted) {
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'update_disposisi',
+            row: row,
+            disposisi: disposisi,
+            mark_unprinted: !!markUnprinted
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Server menolak perubahan.');
+        return json;
+      } catch (postErr) {
+        const qs = new URLSearchParams({
+          action: 'update_disposisi',
+          row: String(row),
+          disposisi: disposisi,
+          mark_unprinted: markUnprinted ? '1' : '0',
+          _t: String(Date.now())
+        });
+        const res2 = await fetch(API_URL + '?' + qs.toString());
+        if (!res2.ok) throw postErr;
+        const json2 = await res2.json();
+        if (!json2.ok) throw new Error(json2.error || 'Gagal menyimpan disposisi.');
+        return json2;
+      }
+    }
+
+    async function saveDisposisi() {
+      if (!currentDisposisiItem) return;
+      const row = currentDisposisiItem.row;
+      const disposisi = document.getElementById('dispTextarea').value.trim();
+      const markUnprinted = document.getElementById('dispMarkUnprinted').checked;
+      const btn = document.getElementById('btnSaveDisposisi');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const result = await sendUpdateDisposisiRequest(row, disposisi, markUnprinted);
+        const target = allItems.find(i => Number(i.row) === Number(row));
+        if (target) {
+          target.disposisi = result.disposisi !== undefined ? result.disposisi : disposisi;
+          if (result.status_print !== undefined) {
+            target.status_print = result.status_print;
+          }
+        }
+        // Jika modal kartu sedang terbuka untuk surat yang sama, perbarui langsung isinya
+        if (currentModalItem && Number(currentModalItem.row) === Number(row)) {
+          document.getElementById('kCatatanTop').textContent = target ? target.disposisi : disposisi;
+          document.getElementById('kDisposisiBot').textContent = target ? target.disposisi : disposisi;
+          refreshModalStatus();
+        }
+        updateStats();
+        renderTable();
+        closeDisposisiModal();
+        showToast('Disposisi berhasil disimpan (Baris ' + row + ').', 'ok');
+      } catch (err) {
+        console.error(err);
+        btn.disabled = false;
+        btn.textContent = 'Simpan Disposisi';
+        showToast('Gagal menyimpan disposisi: ' + (err.message || 'Periksa deploy ulang Code.gs.'), 'err');
+      }
+    }
+
+    document.getElementById('disposisiModalBackdrop').addEventListener('click', e => {
+      if (e.target.id === 'disposisiModalBackdrop') closeDisposisiModal();
     });
 
     loadData();
